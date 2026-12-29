@@ -1,0 +1,2809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>jMemorize 1.3.0</title>
+  <style>
+    :root {
+      --win-panel: #ece9d8;
+      --win-panel-light: #f4f3ee;
+      --win-border: #999999;
+      --win-border-dark: #707070;
+      --win-highlight: #316ac5;
+      --win-highlight-text: #ffffff;
+      --menu-hover: #b5d5ff;
+      --tree-hover: #e5f3ff;
+      --yellow-bar: #fff8d6;
+      --yellow-border: #e8dca3;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      font-size: 11px;
+      color: #000;
+      background-color: var(--win-panel);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Menu Bar */
+    .menubar {
+      background: #f8f8f8;
+      border-bottom: 1px solid #d0d0d0;
+      display: flex;
+      padding: 2px 6px;
+      gap: 4px;
+      position: relative;
+    }
+    .menu-item {
+      padding: 2px 8px;
+      cursor: pointer;
+      border-radius: 2px;
+      position: relative;
+    }
+    .menu-item:hover, .menu-item.active {
+      background-color: var(--menu-hover);
+    }
+    .dropdown-menu {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      background: #fff;
+      border: 1px solid #999;
+      box-shadow: 2px 4px 8px rgba(0,0,0,0.2);
+      display: none;
+      flex-direction: column;
+      min-width: 200px;
+      z-index: 1000;
+    }
+    .dropdown-menu div {
+      padding: 5px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dropdown-menu div:hover {
+      background: var(--win-highlight);
+      color: #fff;
+    }
+    .dropdown-sep {
+      height: 1px;
+      background: #e0e0e0;
+      margin: 2px 0;
+      padding: 0 !important;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      background: var(--win-panel);
+      border-bottom: 1px solid #b8b8b8;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 4px 6px;
+      flex-wrap: wrap;
+    }
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 7px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 2px;
+      font-size: 11px;
+      cursor: pointer;
+      color: #111;
+      height: 24px;
+    }
+    .tool-btn:hover {
+      background: #fff;
+      border-color: #7f9db9;
+    }
+    .tool-btn:active {
+      background: #d8e5f2;
+    }
+    .tool-btn.primary-import {
+      background: #e7f4e4;
+      border: 1px solid #68a865;
+      font-weight: 600;
+      color: #0d4e0a;
+    }
+    .tool-btn.primary-import:hover {
+      background: #d5edcf;
+    }
+    .tool-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+      background: transparent !important;
+      border-color: transparent !important;
+    }
+    .tool-sep {
+      width: 1px;
+      height: 18px;
+      background: #b8b8b8;
+      margin: 0 3px;
+    }
+
+    /* Sub Tabs Strip */
+    .top-tab-strip {
+      background: #e0ded0;
+      border-bottom: 1px solid #ababab;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2px 6px 0 6px;
+    }
+    .tabs {
+      display: flex;
+      gap: 2px;
+    }
+    .tab {
+      background: #d4d0c0;
+      padding: 4px 10px;
+      border: 1px solid #ababab;
+      border-bottom: none;
+      border-top-left-radius: 3px;
+      border-top-right-radius: 3px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: #ffffff;
+      border-bottom: 1px solid #ffffff;
+      font-weight: 500;
+    }
+    .category-dropdown {
+      font-size: 11px;
+      padding: 2px 4px;
+      width: 280px;
+      border: 1px solid #7f9db9;
+      background: #fff;
+    }
+
+    /* Main Container */
+    .app-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: #ffffff;
+      position: relative;
+    }
+
+    /* Top Half: 3D Chart */
+    .chart-container {
+      height: 220px;
+      padding: 6px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #ffffff;
+      position: relative;
+      flex-shrink: 0;
+      transition: height 0.2s ease, opacity 0.2s ease;
+    }
+    .chart-container.collapsed {
+      display: none !important;
+    }
+    #jmemorizeChart {
+      width: 100%;
+      height: 170px;
+      display: block;
+    }
+    .chart-legend {
+      display: flex;
+      gap: 16px;
+      border: 1px solid #707070;
+      padding: 2px 10px;
+      font-size: 11px;
+      background: #ffffff;
+      margin-top: 2px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .legend-color {
+      width: 10px;
+      height: 10px;
+      border: 1px solid #333;
+    }
+
+    /* Interactive Collapsible Splitter Bar */
+    .split-divider {
+      background: #e2dfd1;
+      border-top: 1px solid #b8b8b8;
+      border-bottom: 1px solid #999999;
+      height: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      z-index: 10;
+      flex-shrink: 0;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+    .split-divider:hover {
+      background: #d8d4c2;
+    }
+    .split-divider-handle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      color: #333;
+      padding: 0 10px;
+      height: 13px;
+      background: #ece9d8;
+      border: 1px solid #808080;
+      border-radius: 2px;
+      box-shadow: 1px 1px 0 #fff inset;
+    }
+    .split-divider:hover .split-divider-handle {
+      background: #ffffff;
+      color: #000;
+      border-color: #555;
+    }
+
+    /* Bottom Half - Browse View */
+    .browse-view {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+    .sidebar {
+      width: 300px;
+      min-width: 200px;
+      max-width: 550px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-right: 1px solid #c0c0c0;
+    }
+    .tree-actions-bar {
+      display: flex;
+      padding: 3px;
+      gap: 3px;
+      background: #f4f3ee;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    .tree-actions-bar button {
+      padding: 2px 5px;
+      font-size: 10px;
+      background: #fff;
+      border: 1px solid #999;
+      cursor: pointer;
+    }
+    .tree-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 4px;
+    }
+
+    /* Collapsible Dotted Tree Styles */
+    .tree-node {
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 20px;
+      cursor: pointer;
+      white-space: nowrap;
+      font-size: 11px;
+      padding: 1px 2px;
+    }
+    .tree-node:hover { background-color: var(--tree-hover); }
+    .tree-node.selected {
+      background-color: var(--win-highlight);
+      color: var(--win-highlight-text);
+      outline: 1px dotted #ff0;
+    }
+    
+    .tree-children {
+      position: relative;
+      padding-left: 18px;
+    }
+    .tree-children::before {
+      content: "";
+      position: absolute;
+      left: 8px;
+      top: 0;
+      bottom: 10px;
+      border-left: 1px dotted #808080;
+    }
+    .tree-node:not(.tree-root)::before {
+      content: "";
+      position: absolute;
+      left: -10px;
+      top: 10px;
+      width: 10px;
+      border-top: 1px dotted #808080;
+    }
+
+    .tree-toggle {
+      width: 9px;
+      height: 9px;
+      background: #ffffff;
+      border: 1px solid #808080;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: monospace;
+      font-size: 9px;
+      line-height: 9px;
+      margin-right: 4px;
+      cursor: pointer;
+      z-index: 2;
+      color: #000;
+      flex-shrink: 0;
+    }
+    .tree-leaf-spacer {
+      width: 13px;
+      flex-shrink: 0;
+    }
+    .tree-icon {
+      margin-right: 4px;
+      flex-shrink: 0;
+    }
+    .tree-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .content-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .deck-nav-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 3px 8px;
+      background: #f4f3ee;
+      border-bottom: 1px solid #c0c0c0;
+    }
+    .deck-nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 11px;
+      color: #333;
+    }
+    .deck-nav-btn:hover { text-decoration: underline; color: #000; }
+
+    .table-container {
+      flex: 1;
+      overflow: auto;
+      background: #ffffff;
+      position: relative;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      user-select: none;
+    }
+    th {
+      background: #ece9d8;
+      border-right: 1px solid #b8b8b8;
+      border-bottom: 1px solid #999999;
+      font-weight: 500;
+      text-align: left;
+      padding: 3px 6px;
+      font-size: 11px;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      cursor: pointer;
+    }
+    td {
+      padding: 2px 6px;
+      border-bottom: 1px solid #f0f0f0;
+      border-right: 1px solid #f4f4f4;
+      font-size: 11px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    tbody tr {
+      cursor: pointer;
+      -webkit-user-drag: none;
+    }
+    tbody tr:nth-child(even) { background: #fdfdfd; }
+    tbody tr.selected {
+      background-color: var(--win-highlight) !important;
+      color: var(--win-highlight-text) !important;
+    }
+    tbody tr.selected td {
+      background-color: var(--win-highlight) !important;
+      color: var(--win-highlight-text) !important;
+      border-bottom-color: #275cb1;
+      border-right-color: #275cb1;
+    }
+
+    /* Smiley icon styles */
+    .smiley-icon {
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 4px;
+      width: 13px;
+      height: 13px;
+    }
+
+    /* Right-Click Context Menu */
+    .context-menu {
+      position: fixed;
+      background: #ffffff;
+      border: 1px solid #707070;
+      box-shadow: 2px 3px 6px rgba(0,0,0,0.25);
+      z-index: 3000;
+      display: none;
+      flex-direction: column;
+      min-width: 190px;
+      padding: 2px 0;
+      font-size: 11px;
+    }
+    .context-menu-item {
+      padding: 4px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      color: #111;
+    }
+    .context-menu-item:hover {
+      background-color: var(--win-highlight);
+      color: #ffffff;
+    }
+    .ctx-submenu-parent {
+      position: relative;
+    }
+    .ctx-submenu {
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 100%;
+      background: #ffffff;
+      border: 1px solid #707070;
+      box-shadow: 2px 3px 6px rgba(0,0,0,0.25);
+      min-width: 140px;
+      padding: 2px 0;
+    }
+    .ctx-submenu-parent:hover .ctx-submenu {
+      display: flex;
+      flex-direction: column;
+    }
+    .ctx-submenu div {
+      padding: 4px 12px;
+      cursor: pointer;
+      color: #111;
+    }
+    .ctx-submenu div:hover {
+      background-color: var(--win-highlight);
+      color: #ffffff;
+    }
+
+    /* Bottom Half MODE 2: Study / Learn View */
+    .learn-view {
+      flex: 1;
+      display: none;
+      min-height: 0;
+      background: #2a333f;
+      background-image: radial-gradient(#3a4556 1px, transparent 1px);
+      background-size: 16px 16px;
+      position: relative;
+      overflow: hidden;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    /* Movable / Centered Internal Lesson Window */
+    .learn-window {
+      background: var(--win-panel);
+      border: 2px solid #0055ea;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      display: flex;
+      flex-direction: column;
+      width: 780px;
+      height: 490px;
+      max-width: 98%;
+      max-height: 98%;
+      position: relative;
+      z-index: 100;
+    }
+    .learn-window.is-maximized {
+      position: absolute !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-width: 100% !important;
+      max-height: 100% !important;
+      border: none !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+    }
+
+    .learn-window-titlebar {
+      background: linear-gradient(90deg, #0a246a 0%, #a6caf0 100%);
+      color: white;
+      font-weight: bold;
+      padding: 3px 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      cursor: move;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .learn-window.is-maximized .learn-window-titlebar {
+      cursor: default;
+    }
+    .learn-titlebar-title {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .learn-titlebar-ctrls {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .win-ctrl-btn {
+      width: 18px;
+      height: 18px;
+      font-size: 10px;
+      line-height: 16px;
+      text-align: center;
+      padding: 0;
+      background: #ece9d8;
+      border: 1px solid #707070;
+      border-radius: 2px;
+      cursor: pointer;
+      color: #000;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 1px 1px 0 #fff inset;
+    }
+    .win-ctrl-btn:hover { background: #f5f4ea; }
+    .win-ctrl-btn.close-btn:hover {
+      background: #cc2222;
+      color: #fff;
+      border-color: #990000;
+    }
+
+    .learn-window-body {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      background: #f4f3ee;
+    }
+
+    .learn-sidebar {
+      width: 160px;
+      border-right: 1px solid #b8b8b8;
+      background: var(--win-panel);
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .progress-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .progress-box label {
+      font-size: 11px;
+      color: #111;
+      font-weight: 500;
+    }
+    .progress-track {
+      width: 100%;
+      height: 18px;
+      border: 1px solid #707070;
+      background: #ffffff;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 1px 1px 2px rgba(0,0,0,0.1) inset;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+    .progress-fill.blue { background: #60a5fa; }
+    .progress-fill.green { background: #22c55e; }
+    .progress-text {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: #000;
+      font-family: monospace;
+      font-weight: bold;
+    }
+
+    .learn-main-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 8px 12px;
+      gap: 6px;
+      background: #ffffff;
+      min-width: 0;
+    }
+    .learn-header-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .learn-header-row label {
+      font-size: 11px;
+      font-weight: 500;
+      color: #222;
+    }
+    .category-readout {
+      flex: 1;
+      background: #ffffff;
+      border: 1px solid #7f9db9;
+      padding: 2px 6px;
+      font-size: 11px;
+      color: #333;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .show-cat-checkbox {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+    }
+
+    .learn-tab-bar {
+      background: var(--yellow-bar);
+      border: 1px solid var(--yellow-border);
+      display: flex;
+      align-items: center;
+      padding: 3px 6px;
+      gap: 14px;
+      font-size: 11px;
+    }
+    .learn-tab-item {
+      padding: 1px 4px;
+      cursor: pointer;
+      color: #222;
+    }
+    .learn-tab-item.active {
+      font-weight: 600;
+      color: #000;
+    }
+
+    .card-panel-box {
+      border: 1px solid #7f9db9;
+      background: #ffffff;
+      padding: 12px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #000;
+      user-select: text;
+    }
+
+    .learn-footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding-top: 4px;
+    }
+    .learn-footer-bar span {
+      font-size: 11px;
+      color: #444;
+    }
+
+    .swing-btn {
+      padding: 3px 14px;
+      font-size: 11px;
+      border: 1px solid #707070;
+      background: #ece9d8;
+      cursor: pointer;
+      box-shadow: 1px 1px 0 #fff inset;
+    }
+    .swing-btn:hover { background: #f5f4ea; }
+    .swing-btn:active { background: #dcd8c8; }
+    .swing-btn.default-focus {
+      outline: 1px dotted #222;
+      outline-offset: -3px;
+    }
+
+    /* Status Bar */
+    .statusbar {
+      background: var(--win-panel);
+      border-top: 1px solid #b5b5b5;
+      padding: 2px 8px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #222;
+    }
+
+    /* Modal Windows */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.3);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+    }
+    .dialog-window {
+      background: var(--win-panel);
+      border: 2px solid #0055ea;
+      box-shadow: 2px 4px 12px rgba(0,0,0,0.3);
+      display: flex;
+      flex-direction: column;
+      max-height: 90vh;
+    }
+    .dialog-titlebar {
+      background: linear-gradient(90deg, #0a246a 0%, #a6caf0 100%);
+      color: white;
+      font-weight: bold;
+      padding: 3px 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+    .dialog-close {
+      cursor: pointer;
+      color: #fff;
+      font-weight: bold;
+      padding: 0 4px;
+    }
+    .dialog-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      user-select: text;
+    }
+    .dialog-body textarea, .dialog-body input, .dialog-body select {
+      border: 1px solid #7f9db9;
+      font-family: inherit;
+      font-size: 11px;
+      padding: 4px;
+      user-select: text;
+    }
+    .dialog-footer {
+      padding: 8px 12px;
+      background: #e4e0d0;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      border-top: 1px solid #c0c0c0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Menu Bar -->
+  <div class="menubar">
+    <div class="menu-item" onclick="toggleMenu('fileMenu')">File
+      <div class="dropdown-menu" id="fileMenu">
+        <div onclick="newDeck()">New Deck</div>
+        <div onclick="triggerFileOpen()">Open (.json)...</div>
+        <div onclick="exportData()">Save (.json)...</div>
+        <div class="dropdown-sep"></div>
+        <div onclick="openCsvModal()">📥 Import Cards via CSV...</div>
+        <div onclick="exportCsv()">Export to CSV...</div>
+      </div>
+    </div>
+    <div class="menu-item" onclick="toggleMenu('editMenu')">Edit
+      <div class="dropdown-menu" id="editMenu">
+        <div onclick="selectAllVisibleCards()">Select All Cards (Ctrl+A)</div>
+        <div class="dropdown-sep"></div>
+        <div onclick="openAddCardModal()">Add Card...</div>
+        <div onclick="editSelectedCard()">Edit Selected Card</div>
+        <div onclick="deleteSelectedCards()">Delete Selected Card(s)</div>
+        <div class="dropdown-sep"></div>
+        <div onclick="resetSelectedCards()"><span>↩️</span> Reset Selected Cards to Start Deck</div>
+        <div onclick="markSelectedCardsExpired()"><span>⚠️</span> Mark Selected Cards as Expired</div>
+      </div>
+    </div>
+    <div class="menu-item" onclick="toggleMenu('viewMenu')">View
+      <div class="dropdown-menu" id="viewMenu">
+        <div onclick="toggleChartCollapse()"><span id="menuViewChartIcon">▲</span> Toggle Chart (Hide / Show)</div>
+      </div>
+    </div>
+    <div class="menu-item" onclick="toggleMenu('lessonMenu')">Lesson
+      <div class="dropdown-menu" id="lessonMenu">
+        <div onclick="startLearningSession()">Start Learning Session</div>
+      </div>
+    </div>
+    <div class="menu-item" onclick="alert('jMemorize 1.3.0 HTML Clone with Multi-Select Dragging and Mass Reset.')">Help</div>
+  </div>
+
+  <!-- Toolbar with Toggle Chart & Multi-Select Buttons -->
+  <div class="toolbar">
+    <button class="tool-btn" id="btnNew" onclick="newDeck()"><span>📄</span> New</button>
+    <button class="tool-btn" id="btnOpen" onclick="triggerFileOpen()"><span>📂</span> Open</button>
+    <button class="tool-btn" id="btnSave" onclick="exportData()"><span>💾</span> Save</button>
+    <div class="tool-sep"></div>
+    <button class="tool-btn" id="btnAddCard" onclick="openAddCardModal()"><span>➕</span> Add card</button>
+    
+    <button class="tool-btn primary-import" id="btnImportCsv" onclick="openCsvModal()" title="Import multiple cards from CSV or spreadsheet">
+      <span>📥</span> <strong>Import Cards via CSV</strong>
+    </button>
+
+    <button class="tool-btn" id="editCardBtn" onclick="editSelectedCard()" disabled><span>✏️</span> Edit card</button>
+    <button class="tool-btn" id="resetCardBtn" onclick="resetSelectedCards()" disabled title="Reset highlighted card(s) back to Deck 0 so they can be learned again"><span>↩️</span> <span id="resetCardBtnLabel">Reset card(s)</span></button>
+    <button class="tool-btn" id="deleteCardBtn" onclick="deleteSelectedCards()" disabled><span>❌</span> Delete</button>
+    <div class="tool-sep"></div>
+    <button class="tool-btn" id="btnAddCategory" onclick="promptAddCategory()"><span>📁➕</span> Add category</button>
+    <button class="tool-btn" id="btnFind" onclick="focusSearch()"><span>🔍</span> Find</button>
+    <button class="tool-btn" id="btnToggleChartToolbar" onclick="toggleChartCollapse()" title="Minimize or restore the top 3D chart">
+      <span>📊</span> <span id="btnToggleChartLabel">Hide Chart</span>
+    </button>
+    <div class="tool-sep"></div>
+    <button class="tool-btn" id="btnLearn" style="color: #008000; font-weight: bold;" onclick="startLearningSession()">
+      <span>▶️</span> Learn
+    </button>
+  </div>
+
+  <!-- Category & Tabs Sub Strip -->
+  <div class="top-tab-strip">
+    <div class="tabs">
+      <div class="tab active" id="tabCatTree" onclick="stopLearningSession()">📁 Category tree</div>
+      <div class="tab" id="tabCategory" onclick="startLearningSession()">Category</div>
+      <div class="tab" id="tabAll" onclick="selectCategory('All')">📁 All</div>
+    </div>
+    <div>
+      <select class="category-dropdown" id="categoryNavDropdown" onchange="selectCategory(this.value)">
+        <option value="All">All</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- App Body -->
+  <div class="app-body">
+    
+    <!-- Top Half: 3D Bar Chart (Collapsible) -->
+    <div class="chart-container" id="chartContainer">
+      <canvas id="jmemorizeChart"></canvas>
+      <div class="chart-legend">
+        <div class="legend-item"><div class="legend-color" style="background:#5e6063;"></div> Unlearned Cards</div>
+        <div class="legend-item"><div class="legend-color" style="background:#cc2222;"></div> Expired Cards</div>
+        <div class="legend-item"><div class="legend-color" style="background:#229922;"></div> Learned Cards</div>
+      </div>
+    </div>
+
+    <!-- Collapsible Splitter Bar -->
+    <div class="split-divider" id="chartDivider" onclick="toggleChartCollapse()" title="Click to minimize or restore the chart">
+      <div class="split-divider-handle">
+        <span id="splitArrow">▲</span>
+        <span id="splitText">Minimize Chart</span>
+      </div>
+    </div>
+
+    <!-- Bottom Half MODE 1: Browse Deck View -->
+    <div class="browse-view" id="browseView">
+      <div class="sidebar" id="sidebar">
+        <div class="tree-actions-bar">
+          <button onclick="promptAddCategory()">+ Subfolder</button>
+          <button onclick="promptRenameCategory()">Rename</button>
+          <button onclick="promptDeleteCategory()">Delete</button>
+        </div>
+        <div class="tree-container" id="categoryTree"></div>
+      </div>
+
+      <div class="content-pane">
+        <div class="deck-nav-bar">
+          <button class="deck-nav-btn" onclick="shiftDeckFilter(-1)">⬅ Previous deck</button>
+          <button class="deck-nav-btn" onclick="shiftDeckFilter(1)">➡ Next deck</button>
+          <span style="margin-left: auto; color: #555;" id="deckFilterLabel">All Decks</span>
+        </div>
+
+        <div class="table-container">
+          <table id="cardsTable">
+            <thead>
+              <tr>
+                <th onclick="sortTable('front')" style="width: 25%;">Frontside <span id="sort_front"></span></th>
+                <th onclick="sortTable('back')" style="width: 27%;">Flipside <span id="sort_back">▼</span></th>
+                <th onclick="sortTable('deck')" style="width: 6%;">Deck <span id="sort_deck"></span></th>
+                <th onclick="sortTable('category')" style="width: 12%;">Category <span id="sort_category"></span></th>
+                <th onclick="sortTable('lastTest')" style="width: 12%;">Last Test <span id="sort_lastTest"></span></th>
+                <th onclick="sortTable('created')" style="width: 10%;">Created <span id="sort_created"></span></th>
+                <th onclick="sortTable('expires')" style="width: 8%;">Expires <span id="sort_expires"></span></th>
+              </tr>
+            </thead>
+            <tbody id="cardsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Half MODE 2: Study / Learn View -->
+    <div class="learn-view" id="learnView">
+      
+      <div class="learn-window" id="learnWindow">
+        
+        <div class="learn-window-titlebar" id="learnWindowTitlebar" ondblclick="toggleMaximizeLesson()">
+          <div class="learn-titlebar-title">
+            <span>📖</span>
+            <span id="learnWindowTitleText">Lesson</span>
+          </div>
+          <div class="learn-titlebar-ctrls">
+            <button class="win-ctrl-btn" id="btnToggleMaximize" onclick="toggleMaximizeLesson()" title="Maximize / Restore">🗖</button>
+            <button class="win-ctrl-btn close-btn" onclick="stopLearningSession()" title="Close Lesson (Esc)">✕</button>
+          </div>
+        </div>
+
+        <div class="learn-window-body">
+          <div class="learn-sidebar">
+            <div class="progress-box">
+              <label>Timer</label>
+              <div class="progress-track">
+                <div class="progress-fill blue" id="timerFill"></div>
+                <div class="progress-text" id="timerText">0:00 / 20:00 minutes</div>
+              </div>
+            </div>
+
+            <div class="progress-box">
+              <label>Session Progress</label>
+              <div class="progress-track">
+                <div class="progress-fill green" id="sessionFill"></div>
+                <div class="progress-text" id="sessionProgressText">0 / 0</div>
+              </div>
+            </div>
+
+            <div style="flex:1;"></div>
+            <button class="swing-btn" onclick="stopLearningSession()">Stop learning</button>
+          </div>
+
+          <div class="learn-main-pane">
+            <div class="learn-header-row">
+              <label>Category</label>
+              <div class="category-readout" id="learnCategoryPath">All</div>
+              <div class="show-cat-checkbox">
+                <input type="checkbox" id="showCategoryCheckbox" checked onchange="toggleCategoryPathVisibility()" />
+                <label for="showCategoryCheckbox">Show category</label>
+              </div>
+            </div>
+
+            <div class="learn-tab-bar">
+              <div class="learn-tab-item" id="tabDualMode" onclick="setCardDisplayMode('both')">Frontside/Flipside</div>
+              <div class="learn-tab-item active" id="tabFrontMode" onclick="setCardDisplayMode('front')">[Frontside]</div>
+              <div class="learn-tab-item" id="tabFlipMode" onclick="setCardDisplayMode('flip')">Flipside</div>
+            </div>
+
+            <div class="card-panel-box" id="learnFrontBox">Frontside text appears here</div>
+            <div class="card-panel-box" id="learnBackBox" style="display: none;">Flipside text appears here</div>
+
+            <div class="learn-footer-bar">
+              <span id="learnPromptText">Try to remember the answer</span>
+
+              <div id="footerStage1" style="display: flex; gap: 6px;">
+                <button class="swing-btn default-focus" id="btnShowAnswer" onclick="revealAnswer()">Show answer (a)</button>
+                <button class="swing-btn" id="btnSkipCard" onclick="skipCard()">Skip card (s)</button>
+              </div>
+
+              <div id="footerStage2" style="display: none; gap: 6px;">
+                <button class="swing-btn" id="btnYes" onclick="handleStudyAnswer(true)" style="min-width: 75px;">Yes (q)</button>
+                <button class="swing-btn" id="btnNo" onclick="handleStudyAnswer(false)" style="min-width: 75px;">No (w)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Bar -->
+  <div class="statusbar" id="statusbar">
+    <div id="statusLeft">Cards left: 0</div>
+    <div id="statusRight">Cards: 0 (Learned: 0 Expired: 0 Unlearned: 0)</div>
+  </div>
+
+  <!-- Custom Right-Click Context Menu (Supports Multi-Selection) -->
+  <div id="tableContextMenu" class="context-menu">
+    <div class="context-menu-item" onclick="ctxResetCard()">
+      <span>↩️</span> <strong id="ctxResetLabel">Reset Card</strong>
+    </div>
+    <div class="context-menu-item" onclick="ctxSetExpired()">
+      <span>⚠️</span> <span id="ctxExpireLabel">Mark as Expired</span>
+    </div>
+    <div class="dropdown-sep"></div>
+    <div class="context-menu-item" id="ctxEditItem" onclick="ctxEditCard()">
+      <span>✏️</span> <span>Edit Card...</span>
+    </div>
+    <div class="context-menu-item" onclick="ctxDeleteCard()">
+      <span>❌</span> <span id="ctxDeleteLabel">Delete Card</span>
+    </div>
+    <div class="dropdown-sep"></div>
+    <div class="ctx-submenu-parent">
+      <div class="context-menu-item" style="justify-content: space-between;">
+        <span><span>📦</span> <span id="ctxMoveLabel">Move to Deck</span></span>
+        <span>▶</span>
+      </div>
+      <div class="ctx-submenu">
+        <div onclick="ctxMoveToDeck(0)">Deck 0 (Start Deck)</div>
+        <div onclick="ctxMoveToDeck(1)">Deck 1</div>
+        <div onclick="ctxMoveToDeck(2)">Deck 2</div>
+        <div onclick="ctxMoveToDeck(3)">Deck 3</div>
+        <div onclick="ctxMoveToDeck(4)">Deck 4</div>
+        <div onclick="ctxMoveToDeck(5)">Deck 5</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Rapid CSV Import -->
+  <div class="modal-overlay" id="csvModal">
+    <div class="dialog-window" style="width: 680px;">
+      <div class="dialog-titlebar">
+        <span>📥 Import Flashcards via CSV / Spreadsheet</span>
+        <span class="dialog-close" onclick="closeModal('csvModal')">✕</span>
+      </div>
+      <div class="dialog-body">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <p style="font-size:11px; color:#333;">Paste data below or upload a .csv / .tsv file:</p>
+          <input type="file" id="csvFileInput" accept=".csv,.txt,.tsv" onchange="handleCsvFileUpload(event)" style="font-size:10px;" />
+        </div>
+
+        <textarea id="csvPasteArea" rows="7" placeholder="Frontside,Flipside&#10;What is a USB Type-C connector?,A reversible 24-pin connector.&#10;What is the Apple proprietary 8-pin connector?,Lightning connector." oninput="previewCsvImport()"></textarea>
+        
+        <div style="display:grid; grid-template-columns: 1fr 1.2fr 0.8fr; gap:10px;">
+          <div>
+            <label style="font-size:11px; font-weight:600;">Delimiter:</label>
+            <select id="csvDelimiterSelect" onchange="previewCsvImport()" style="width:100%;">
+              <option value="auto">Auto-detect (Comma, Tab, Semicolon)</option>
+              <option value=",">Comma (,)</option>
+              <option value="&#9;">Tab (\t) [Excel/Sheets]</option>
+              <option value=";">Semicolon (;)</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:600;">Assign to Category:</label>
+            <div style="display:flex; gap:4px;">
+              <select id="csvCategorySelect" style="flex:1;"></select>
+              <button class="swing-btn" onclick="promptAddCategoryInline()">+ New</button>
+            </div>
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:600;">Initial Deck:</label>
+            <select id="csvDeckSelect" style="width:100%;">
+              <option value="0">Start Deck (Deck 0)</option>
+              <option value="1">Deck 1</option>
+              <option value="2">Deck 2</option>
+              <option value="3">Deck 3</option>
+              <option value="4">Deck 4</option>
+              <option value="5">Deck 5</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" id="csvHasHeader" onchange="previewCsvImport()" />
+          <label for="csvHasHeader" style="font-size:11px;">First row is header (skip first row)</label>
+        </div>
+
+        <div style="font-size:11px; font-weight:bold; margin-top:2px;">
+          Parsed Preview (<span id="csvParsedCount">0</span> cards found):
+        </div>
+        <div id="csvPreviewBox" style="height:110px; overflow-y:auto; border:1px solid #7f9db9; background:#fff; padding:6px; font-size:11px;">
+          Paste CSV rows above to preview cards...
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button class="swing-btn" onclick="loadSampleCsv()">Load Accessories Sample</button>
+        <button class="swing-btn" style="font-weight:bold; color:#060;" onclick="commitCsvImport()">Import Cards Now</button>
+        <button class="swing-btn" onclick="closeModal('csvModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Single Card Add / Edit -->
+  <div class="modal-overlay" id="cardModal">
+    <div class="dialog-window" style="width: 480px;">
+      <div class="dialog-titlebar">
+        <span id="cardModalTitle">Add Card</span>
+        <span class="dialog-close" onclick="closeModal('cardModal')">✕</span>
+      </div>
+      <div class="dialog-body">
+        <input type="hidden" id="editCardId" />
+        <label style="font-weight:600;">Frontside (Question):</label>
+        <textarea id="cardFrontInput" rows="3"></textarea>
+
+        <label style="font-weight:600;">Flipside (Answer):</label>
+        <textarea id="cardBackInput" rows="3"></textarea>
+
+        <div style="display:flex; gap:10px;">
+          <div style="flex:1;">
+            <label style="font-weight:600;">Category:</label>
+            <select id="cardCategorySelect" style="width:100%;"></select>
+          </div>
+          <div style="width:110px;">
+            <label style="font-weight:600;">Deck:</label>
+            <select id="cardDeckSelect" style="width:100%;">
+              <option value="0">Start Deck (0)</option>
+              <option value="1">Deck 1</option>
+              <option value="2">Deck 2</option>
+              <option value="3">Deck 3</option>
+              <option value="4">Deck 4</option>
+              <option value="5">Deck 5</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button class="swing-btn" onclick="saveCardModal()">Save</button>
+        <button class="swing-btn" onclick="closeModal('cardModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "jmemorize_app_v7_blank";
+    const DECK_NAME_KEY = "jmemorize_app_v7_deck_name";
+
+    let categories = ["General"];
+    let cards = [];
+    let currentCategory = "All";
+    let currentDeckFilter = "All";
+    
+    // Multi-Selection state
+    let selectedCardIds = new Set();
+    let lastAnchorIndex = null;
+    let isTableDragging = false;
+    let dragAnchorIndex = null;
+    let currentFilteredCards = [];
+
+    let sortColumn = "back";
+    let sortAsc = false;
+
+    let collapsedFolders = new Set();
+    let isChartCollapsed = false;
+
+    // Study session state
+    let isLearningActive = false;
+    let isLessonMaximized = false;
+    let studyQueue = [];
+    let sessionTotalCards = 0;
+    let sessionLearnedCount = 0;
+    let isAnswerRevealed = false;
+    let cardDisplayMode = "both";
+    
+    // Timer state
+    let timerSeconds = 0;
+    const SESSION_TARGET_SECONDS = 20 * 60;
+    let timerInterval = null;
+
+    // Draggable window state
+    let isDraggingWindow = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let winInitialLeft = 0;
+    let winInitialTop = 0;
+
+    // SVG Badges for jMemorize Smiley Statuses
+    function getSmileySvg(type) {
+      if (type === 'happy') {
+        return `<svg class="smiley-icon" viewBox="0 0 16 16">
+          <circle cx="8" cy="8" r="7" fill="#facc15" stroke="#ca8a04" stroke-width="1.2"/>
+          <circle cx="5.5" cy="6" r="1" fill="#422006"/>
+          <circle cx="10.5" cy="6" r="1" fill="#422006"/>
+          <path d="M 4.5 9.5 Q 8 13.5 11.5 9.5" fill="none" stroke="#422006" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>`;
+      } else if (type === 'neutral') {
+        return `<svg class="smiley-icon" viewBox="0 0 16 16">
+          <circle cx="8" cy="8" r="7" fill="#f97316" stroke="#c2410c" stroke-width="1.2"/>
+          <circle cx="5.5" cy="6" r="1" fill="#431407"/>
+          <circle cx="10.5" cy="6" r="1" fill="#431407"/>
+          <line x1="5" y1="10" x2="11" y2="10" stroke="#431407" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>`;
+      } else {
+        return `<svg class="smiley-icon" viewBox="0 0 16 16">
+          <circle cx="8" cy="8" r="7" fill="#ef4444" stroke="#b91c1c" stroke-width="1.2"/>
+          <circle cx="5.5" cy="6" r="1" fill="#450a0a"/>
+          <circle cx="10.5" cy="6" r="1" fill="#450a0a"/>
+          <path d="M 4.5 11.5 Q 8 8 11.5 11.5" fill="none" stroke="#450a0a" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>`;
+      }
+    }
+
+    function getCardExpiryDetails(card) {
+      if (card.deck === 0) {
+        if (card.lastTest === "not learned") {
+          return { text: "not learned", icon: "neutral", isDue: true };
+        } else {
+          return { text: "expired", icon: "sad", isDue: true };
+        }
+      }
+
+      if (card.expiresAt) {
+        const now = Date.now();
+        if (now >= card.expiresAt) {
+          return { text: "expired", icon: "sad", isDue: true };
+        } else {
+          const diffMs = card.expiresAt - now;
+          const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+          const text = (card.deck >= 5) ? "learned" : `in ${diffDays} day${diffDays === 1 ? '' : 's'}`;
+          return { text, icon: "happy", isDue: false };
+        }
+      }
+
+      if (card.expires === "expired") {
+        return { text: "expired", icon: "sad", isDue: true };
+      }
+      if (card.expires && card.expires.startsWith("in ")) {
+        return { text: card.expires, icon: "happy", isDue: false };
+      }
+
+      return { text: "not learned", icon: "neutral", isDue: true };
+    }
+
+    function naturalCompare(a, b) {
+      return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+    }
+
+    function compareCategoryPaths(pathA, pathB) {
+      const partsA = pathA.split('/');
+      const partsB = pathB.split('/');
+      const minLen = Math.min(partsA.length, partsB.length);
+
+      for (let i = 0; i < minLen; i++) {
+        const cmp = naturalCompare(partsA[i], partsB[i]);
+        if (cmp !== 0) return cmp;
+      }
+      return partsA.length - partsB.length;
+    }
+
+    function init() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const data = JSON.parse(saved);
+          categories = data.categories && data.categories.length > 0 ? data.categories : ["General"];
+          cards = data.cards || [];
+        } catch (e) {
+          loadDefaultDeck();
+        }
+      } else {
+        loadDefaultDeck();
+      }
+
+      setDeckName(getDeckName());
+
+      const savedMax = localStorage.getItem("jmemorize_lesson_maximized");
+      if (savedMax !== null) {
+        isLessonMaximized = (savedMax === "true");
+      }
+
+      const savedChartCollapsed = localStorage.getItem("jmemorize_chart_collapsed");
+      if (savedChartCollapsed !== null) {
+        isChartCollapsed = (savedChartCollapsed === "true");
+      }
+
+      renderCategoryTree();
+      updateCategoryDropdowns();
+      renderTable();
+      applyChartCollapseState();
+      updateStatusBar();
+      setupKeyboardControls();
+      setupTableMultiSelection();
+      setupContextMenu();
+      setupLessonWindowDrag();
+
+      window.addEventListener("click", (e) => {
+        if (!e.target.closest(".menu-item")) {
+          document.querySelectorAll(".dropdown-menu").forEach(m => m.style.display = "none");
+          document.querySelectorAll(".menu-item").forEach(m => m.classList.remove("active"));
+        }
+        hideContextMenu();
+      });
+    }
+
+    function loadDefaultDeck() {
+      categories = ["General"];
+      cards = [];
+      saveData();
+    }
+
+    function getDeckName() {
+      return localStorage.getItem(DECK_NAME_KEY) || "";
+    }
+
+    function setDeckName(name) {
+      localStorage.setItem(DECK_NAME_KEY, name);
+      document.title = name ? `${name}.jml - jMemorize 1.3.0` : "jMemorize 1.3.0";
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ categories, cards }));
+    }
+
+    function formatNow() {
+      const d = new Date();
+      return d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: '2-digit' }) + ", " + 
+             d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function buildTreeStructure() {
+      const root = { name: "All", path: "All", children: {}, isRoot: true };
+
+      categories.forEach(catPath => {
+        const parts = catPath.split("/");
+        let current = root;
+        let cumulative = "";
+
+        parts.forEach(part => {
+          cumulative = cumulative ? `${cumulative}/${part}` : part;
+          if (!current.children[part]) {
+            current.children[part] = {
+              name: part,
+              path: cumulative,
+              children: {}
+            };
+          }
+          current = current.children[part];
+        });
+      });
+
+      return root;
+    }
+
+    function renderCategoryTree() {
+      const container = document.getElementById("categoryTree");
+      container.innerHTML = "";
+
+      const rootNode = buildTreeStructure();
+      renderTreeNode(rootNode, container, true);
+    }
+
+    function renderTreeNode(node, container, isRoot = false) {
+      const childKeys = Object.keys(node.children).sort(naturalCompare);
+      const hasChildren = childKeys.length > 0;
+      const isCollapsed = collapsedFolders.has(node.path);
+
+      const row = document.createElement("div");
+      row.className = `tree-node ${isRoot ? 'tree-root' : ''} ${currentCategory === node.path ? 'selected' : ''}`;
+
+      if (hasChildren && !isRoot) {
+        const toggle = document.createElement("span");
+        toggle.className = "tree-toggle";
+        toggle.innerText = isCollapsed ? "+" : "-";
+        toggle.title = isCollapsed ? "Expand folder" : "Collapse folder";
+        toggle.onclick = (e) => {
+          e.stopPropagation();
+          toggleFolder(node.path);
+        };
+        row.appendChild(toggle);
+      } else if (!isRoot) {
+        const spacer = document.createElement("span");
+        spacer.className = "tree-leaf-spacer";
+        row.appendChild(spacer);
+      }
+
+      const icon = document.createElement("span");
+      icon.className = "tree-icon";
+      icon.innerText = isRoot ? "📂" : (isCollapsed ? "📁" : "📂");
+      row.appendChild(icon);
+
+      const label = document.createElement("span");
+      label.className = "tree-label";
+      label.innerText = node.name;
+      row.appendChild(label);
+
+      row.onclick = () => selectCategory(node.path);
+      row.ondblclick = () => {
+        if (hasChildren && !isRoot) toggleFolder(node.path);
+      };
+
+      container.appendChild(row);
+
+      if (hasChildren) {
+        const childrenContainer = document.createElement("div");
+        childrenContainer.className = "tree-children";
+        if (isCollapsed) childrenContainer.style.display = "none";
+
+        childKeys.forEach(key => {
+          renderTreeNode(node.children[key], childrenContainer, false);
+        });
+
+        container.appendChild(childrenContainer);
+      }
+    }
+
+    function toggleFolder(path) {
+      if (collapsedFolders.has(path)) {
+        collapsedFolders.delete(path);
+      } else {
+        collapsedFolders.add(path);
+      }
+      renderCategoryTree();
+    }
+
+    function selectCategory(cat) {
+      currentCategory = cat;
+      renderCategoryTree();
+      document.getElementById("categoryNavDropdown").value = cat;
+      renderTable();
+      drawChart();
+      updateStatusBar();
+      if (isLearningActive) {
+        startLearningSession();
+      }
+    }
+
+    function updateCategoryDropdowns() {
+      const navSelect = document.getElementById("categoryNavDropdown");
+      const csvSelect = document.getElementById("csvCategorySelect");
+      const cardSelect = document.getElementById("cardCategorySelect");
+
+      navSelect.innerHTML = `<option value="All">All</option>`;
+      csvSelect.innerHTML = "";
+      cardSelect.innerHTML = "";
+
+      const sortedCats = [...categories].sort(compareCategoryPaths);
+
+      sortedCats.forEach(c => {
+        navSelect.innerHTML += `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`;
+        csvSelect.innerHTML += `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`;
+        cardSelect.innerHTML += `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`;
+      });
+
+      navSelect.value = currentCategory;
+      if (currentCategory !== "All") {
+        csvSelect.value = currentCategory;
+        cardSelect.value = currentCategory;
+      }
+    }
+
+    function promptAddCategory() {
+      let defaultParent = (currentCategory !== "All") ? currentCategory + "/" : "";
+      const name = prompt("Enter category name (use / for subfolders):", defaultParent);
+      if (!name || !name.trim()) return;
+
+      const clean = name.trim().replace(/^\/+|\/+$/g, '');
+      if (!categories.includes(clean)) {
+        categories.push(clean);
+        if (currentCategory !== "All") collapsedFolders.delete(currentCategory);
+        saveData();
+        renderCategoryTree();
+        updateCategoryDropdowns();
+        selectCategory(clean);
+      }
+    }
+
+    function promptAddCategoryInline() {
+      const name = prompt("Enter new category name:");
+      if (name && name.trim()) {
+        const clean = name.trim();
+        if (!categories.includes(clean)) {
+          categories.push(clean);
+          saveData();
+          renderCategoryTree();
+          updateCategoryDropdowns();
+          document.getElementById("csvCategorySelect").value = clean;
+        }
+      }
+    }
+
+    function promptRenameCategory() {
+      if (currentCategory === "All") {
+        alert("Cannot rename root 'All'.");
+        return;
+      }
+      const newName = prompt(`Rename "${currentCategory}" to:`, currentCategory);
+      if (!newName || !newName.trim() || newName === currentCategory) return;
+      const clean = newName.trim().replace(/^\/+|\/+$/g, '');
+
+      cards.forEach(c => {
+        if (c.category === currentCategory) c.category = clean;
+        else if (c.category.startsWith(currentCategory + "/")) {
+          c.category = clean + c.category.slice(currentCategory.length);
+        }
+      });
+
+      categories = categories.map(c => {
+        if (c === currentCategory) return clean;
+        if (c.startsWith(currentCategory + "/")) return clean + c.slice(currentCategory.length);
+        return c;
+      });
+
+      saveData();
+      renderCategoryTree();
+      updateCategoryDropdowns();
+      selectCategory(clean);
+    }
+
+    function promptDeleteCategory() {
+      if (currentCategory === "All") {
+        alert("Cannot delete root 'All'.");
+        return;
+      }
+      if (!confirm(`Delete category "${currentCategory}" and all subcategories?`)) return;
+
+      const toRemove = currentCategory;
+      const keep = confirm("Click OK to keep cards and move them to 'General', or Cancel to delete cards.");
+      if (keep) {
+        if (!categories.includes("General")) categories.push("General");
+        cards.forEach(c => {
+          if (c.category === toRemove || c.category.startsWith(toRemove + "/")) {
+            c.category = "General";
+          }
+        });
+      } else {
+        cards = cards.filter(c => !(c.category === toRemove || c.category.startsWith(toRemove + "/")));
+      }
+
+      categories = categories.filter(c => !(c === toRemove || c.startsWith(toRemove + "/")));
+      if (categories.length === 0) categories.push("General");
+
+      saveData();
+      renderCategoryTree();
+      updateCategoryDropdowns();
+      selectCategory("All");
+    }
+
+    /* 3D ISOMETRIC BAR CHART & COLLAPSE CONTROLS */
+    function toggleChartCollapse() {
+      isChartCollapsed = !isChartCollapsed;
+      localStorage.setItem("jmemorize_chart_collapsed", isChartCollapsed);
+      applyChartCollapseState();
+    }
+
+    function applyChartCollapseState() {
+      const chartBox = document.getElementById("chartContainer");
+      const arrow = document.getElementById("splitArrow");
+      const text = document.getElementById("splitText");
+      const toolbarLabel = document.getElementById("btnToggleChartLabel");
+      const menuIcon = document.getElementById("menuViewChartIcon");
+
+      if (isChartCollapsed) {
+        chartBox.classList.add("collapsed");
+        arrow.innerText = "▼";
+        text.innerText = "Restore Chart";
+        if (toolbarLabel) toolbarLabel.innerText = "Show Chart";
+        if (menuIcon) menuIcon.innerText = "▼";
+      } else {
+        chartBox.classList.remove("collapsed");
+        arrow.innerText = "▲";
+        text.innerText = "Minimize Chart";
+        if (toolbarLabel) toolbarLabel.innerText = "Hide Chart";
+        if (menuIcon) menuIcon.innerText = "▲";
+        drawChart();
+      }
+
+      clampLessonWindow();
+    }
+
+    function drawChart() {
+      if (isChartCollapsed) return;
+
+      const canvas = document.getElementById("jmemorizeChart");
+      const ctx = canvas.getContext("2d");
+
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+
+      const activeCards = getFilteredCards(false);
+      const totalCount = activeCards.length;
+      const startDeckCount = activeCards.filter(c => c.deck === 0).length;
+      const deck1 = activeCards.filter(c => c.deck === 1).length;
+      const deck2 = activeCards.filter(c => c.deck === 2).length;
+      const deck3 = activeCards.filter(c => c.deck === 3).length;
+      const deck4 = activeCards.filter(c => c.deck === 4).length;
+      const deck5 = activeCards.filter(c => c.deck === 5).length;
+
+      const columns = [
+        { label: "Summary", value: totalCount },
+        { label: "Start Deck", value: startDeckCount },
+        { label: "Deck 1", value: deck1 },
+        { label: "Deck 2", value: deck2 },
+        { label: "Deck 3", value: deck3 },
+        { label: "Deck 4", value: deck4 },
+        { label: "Deck 5", value: deck5 }
+      ];
+
+      let maxVal = Math.max(30, totalCount);
+      maxVal = Math.ceil(maxVal / 10) * 10;
+
+      const originX = 45;
+      const originY = h - 35;
+      const plotWidth = w - originX - 25;
+      const plotHeight = originY - 20;
+
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.translate(14, originY - plotHeight / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = "center";
+      ctx.font = "11px 'Segoe UI', sans-serif";
+      ctx.fillStyle = "#333";
+      ctx.fillText("Cards", 0, 0);
+      ctx.restore();
+
+      const steps = 6;
+      ctx.font = "10px sans-serif";
+      ctx.fillStyle = "#444";
+      ctx.textAlign = "right";
+
+      for (let i = 0; i <= steps; i++) {
+        const val = Math.round((maxVal / steps) * i);
+        const y = originY - (plotHeight / steps) * i;
+
+        ctx.strokeStyle = "#e8e8e8";
+        ctx.beginPath();
+        ctx.moveTo(originX, y);
+        ctx.lineTo(originX + plotWidth, y);
+        ctx.stroke();
+
+        ctx.fillText(val, originX - 6, y + 3);
+      }
+
+      ctx.strokeStyle = "#808080";
+      ctx.beginPath();
+      ctx.moveTo(originX, 15);
+      ctx.lineTo(originX, originY);
+      ctx.lineTo(originX + plotWidth, originY);
+      ctx.stroke();
+
+      const colWidth = Math.min(65, (plotWidth / columns.length) * 0.7);
+      const gap = (plotWidth - (colWidth * columns.length)) / (columns.length + 1);
+      const isoDx = 10;
+      const isoDy = -8;
+
+      columns.forEach((col, idx) => {
+        const x = originX + gap + idx * (colWidth + gap);
+        const barHeight = maxVal > 0 ? (col.value / maxVal) * plotHeight : 0;
+        const y = originY - barHeight;
+
+        if (col.value > 0) {
+          ctx.fillStyle = (idx === 6) ? "#2b8a2b" : "#5c6065";
+          ctx.fillRect(x, y, colWidth, barHeight);
+          ctx.strokeStyle = "#383a3d";
+          ctx.strokeRect(x, y, colWidth, barHeight);
+
+          ctx.fillStyle = (idx === 6) ? "#42b542" : "#8d939b";
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + isoDx, y + isoDy);
+          ctx.lineTo(x + colWidth + isoDx, y + isoDy);
+          ctx.lineTo(x + colWidth, y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = (idx === 6) ? "#1a5e1a" : "#404347";
+          ctx.beginPath();
+          ctx.moveTo(x + colWidth, y);
+          ctx.lineTo(x + colWidth + isoDx, y + isoDy);
+          ctx.lineTo(x + colWidth + isoDx, originY + isoDy);
+          ctx.lineTo(x + colWidth, originY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 11px sans-serif";
+          ctx.textAlign = "center";
+          if (barHeight > 25) {
+            ctx.fillText(col.value, x + colWidth / 2, y + 20);
+          } else {
+            ctx.fillStyle = "#000";
+            ctx.fillText(col.value, x + colWidth / 2, y - 6);
+          }
+        }
+
+        ctx.fillStyle = "#000";
+        ctx.font = "11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(col.label, x + colWidth / 2, originY + 16);
+      });
+    }
+
+    /* Filter & Table Rendering */
+    function getFilteredCards(applyDeck = true) {
+      return cards.filter(card => {
+        let matchesCat = true;
+        if (currentCategory !== 'All') {
+          matchesCat = card.category === currentCategory || card.category.startsWith(currentCategory + "/");
+        }
+        let matchesDeck = true;
+        if (applyDeck && currentDeckFilter !== "All") {
+          matchesDeck = card.deck === Number(currentDeckFilter);
+        }
+        return matchesCat && matchesDeck;
+      });
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("cardsTableBody");
+      tbody.innerHTML = "";
+
+      let filtered = getFilteredCards(true);
+
+      filtered.sort((a, b) => {
+        let va = a[sortColumn] ?? '';
+        let vb = b[sortColumn] ?? '';
+        const cmp = naturalCompare(va, vb);
+        return sortAsc ? cmp : -cmp;
+      });
+
+      currentFilteredCards = filtered;
+
+      filtered.forEach((c, idx) => {
+        const tr = document.createElement("tr");
+        tr.dataset.id = c.id;
+        tr.dataset.index = idx;
+        tr.setAttribute("draggable", "false");
+
+        if (selectedCardIds.has(c.id)) {
+          tr.classList.add("selected");
+        }
+
+        tr.ondblclick = () => editCard(c.id);
+
+        const expInfo = getCardExpiryDetails(c);
+
+        tr.innerHTML = `
+          <td>${escapeHtml(c.front)}</td>
+          <td>${escapeHtml(c.back)}</td>
+          <td>${c.deck}</td>
+          <td>${escapeHtml(c.category)}</td>
+          <td>${escapeHtml(c.lastTest)}</td>
+          <td>${escapeHtml(c.created)}</td>
+          <td>${getSmileySvg(expInfo.icon)} ${escapeHtml(expInfo.text)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      updateToolbarSelectionState();
+    }
+
+    function updateRowSelectionClasses() {
+      const rows = document.querySelectorAll("#cardsTableBody tr");
+      rows.forEach(tr => {
+        const id = Number(tr.dataset.id);
+        if (selectedCardIds.has(id)) {
+          tr.classList.add("selected");
+        } else {
+          tr.classList.remove("selected");
+        }
+      });
+      updateToolbarSelectionState();
+      updateStatusBar();
+    }
+
+    function updateToolbarSelectionState() {
+      const count = selectedCardIds.size;
+      const editBtn = document.getElementById("editCardBtn");
+      const resetBtn = document.getElementById("resetCardBtn");
+      const resetLabel = document.getElementById("resetCardBtnLabel");
+      const delBtn = document.getElementById("deleteCardBtn");
+
+      if (editBtn) editBtn.disabled = (count !== 1);
+      if (resetBtn) {
+        resetBtn.disabled = (count === 0);
+        if (resetLabel) {
+          resetLabel.innerText = count > 1 ? `Reset cards (${count})` : "Reset card";
+        }
+        resetBtn.title = count > 1 ? `Reset ${count} selected cards back to Start Deck (Deck 0)` : "Reset card back to Deck 0";
+      }
+      if (delBtn) {
+        delBtn.disabled = (count === 0);
+      }
+    }
+
+    /* EXCEL-STYLE MOUSE DRAG & MULTI-SELECT HANDLER */
+    function setupTableMultiSelection() {
+      const tbody = document.getElementById("cardsTableBody");
+
+      tbody.addEventListener("mousedown", (e) => {
+        const tr = e.target.closest("tr");
+        if (!tr) return;
+
+        // Right-click handling: if right-clicked row is in multi-selection, preserve it!
+        if (e.button === 2) {
+          const cardId = Number(tr.dataset.id);
+          if (!selectedCardIds.has(cardId)) {
+            selectedCardIds.clear();
+            selectedCardIds.add(cardId);
+            lastAnchorIndex = Number(tr.dataset.index);
+            updateRowSelectionClasses();
+          }
+          return;
+        }
+
+        // Left-click only for dragging / range selecting
+        if (e.button !== 0) return;
+
+        const idx = Number(tr.dataset.index);
+        const cardId = Number(tr.dataset.id);
+
+        if (e.shiftKey && lastAnchorIndex !== null) {
+          // Shift + Click Range Selection
+          const start = Math.min(lastAnchorIndex, idx);
+          const end = Math.max(lastAnchorIndex, idx);
+          if (!e.ctrlKey && !e.metaKey) {
+            selectedCardIds.clear();
+          }
+          for (let i = start; i <= end; i++) {
+            if (currentFilteredCards[i]) {
+              selectedCardIds.add(currentFilteredCards[i].id);
+            }
+          }
+          updateRowSelectionClasses();
+        } else if (e.ctrlKey || e.metaKey) {
+          // Ctrl / Cmd + Click Individual Toggle
+          if (selectedCardIds.has(cardId)) {
+            selectedCardIds.delete(cardId);
+          } else {
+            selectedCardIds.add(cardId);
+          }
+          lastAnchorIndex = idx;
+          updateRowSelectionClasses();
+        } else {
+          // Regular Click + Start Drag Range
+          selectedCardIds.clear();
+          selectedCardIds.add(cardId);
+          lastAnchorIndex = idx;
+          dragAnchorIndex = idx;
+          isTableDragging = true;
+          updateRowSelectionClasses();
+        }
+      });
+
+      tbody.addEventListener("mouseover", (e) => {
+        if (!isTableDragging || dragAnchorIndex === null) return;
+        const tr = e.target.closest("tr");
+        if (!tr) return;
+        const currentIdx = Number(tr.dataset.index);
+        if (isNaN(currentIdx)) return;
+
+        const start = Math.min(dragAnchorIndex, currentIdx);
+        const end = Math.max(dragAnchorIndex, currentIdx);
+
+        selectedCardIds.clear();
+        for (let i = start; i <= end; i++) {
+          if (currentFilteredCards[i]) {
+            selectedCardIds.add(currentFilteredCards[i].id);
+          }
+        }
+        updateRowSelectionClasses();
+      });
+
+      window.addEventListener("mouseup", () => {
+        if (isTableDragging) {
+          isTableDragging = false;
+          dragAnchorIndex = null;
+          updateToolbarSelectionState();
+          updateStatusBar();
+        }
+      });
+    }
+
+    function selectAllVisibleCards() {
+      const filtered = getFilteredCards(true);
+      selectedCardIds.clear();
+      filtered.forEach(c => selectedCardIds.add(c.id));
+      updateRowSelectionClasses();
+    }
+
+    function sortTable(col) {
+      if (sortColumn === col) {
+        sortAsc = !sortAsc;
+      } else {
+        sortColumn = col;
+        sortAsc = true;
+      }
+      document.querySelectorAll("th span").forEach(s => s.innerText = "");
+      const arrowSpan = document.getElementById(`sort_${col}`);
+      if (arrowSpan) arrowSpan.innerText = sortAsc ? "▲" : "▼";
+      renderTable();
+    }
+
+    function shiftDeckFilter(dir) {
+      const sequence = ["All", 0, 1, 2, 3, 4, 5];
+      let idx = sequence.indexOf(currentDeckFilter);
+      let next = idx + dir;
+      if (next < 0) next = sequence.length - 1;
+      if (next >= sequence.length) next = 0;
+
+      currentDeckFilter = sequence[next];
+      document.getElementById("deckFilterLabel").innerText = 
+        currentDeckFilter === "All" ? "All Decks" : (currentDeckFilter === 0 ? "Start Deck" : `Deck ${currentDeckFilter}`);
+      renderTable();
+    }
+
+    function updateStatusBar() {
+      const total = cards.length;
+      let learnedCount = 0;
+      let expiredCount = 0;
+      let unlearnedCount = 0;
+
+      cards.forEach(c => {
+        const info = getCardExpiryDetails(c);
+        if (info.text === "not learned") unlearnedCount++;
+        else if (info.text === "expired") expiredCount++;
+        else learnedCount++;
+      });
+
+      const activeList = getFilteredCards(false);
+      const dueCardsCount = activeList.filter(c => getCardExpiryDetails(c).isDue).length;
+      const remainingInSession = isLearningActive ? studyQueue.length : dueCardsCount;
+
+      const selCount = selectedCardIds.size;
+      const selText = selCount > 0 ? ` [${selCount} selected]` : "";
+
+      document.getElementById("statusLeft").innerText = 
+        `Learning category: ${currentCategory}${selText}   Cards left: ${remainingInSession}`;
+      document.getElementById("statusRight").innerText = 
+        `Cards: ${total} (Learned: ${learnedCount}  Expired: ${expiredCount}  Unlearned: ${unlearnedCount})`;
+    }
+
+    /* RIGHT-CLICK CONTEXT MENU HANDLING (DYNAMIC FOR MULTI-SELECT) */
+    function setupContextMenu() {
+      const tbody = document.getElementById("cardsTableBody");
+      tbody.addEventListener("contextmenu", (e) => {
+        const tr = e.target.closest("tr");
+        if (!tr) return;
+        e.preventDefault();
+
+        const cardId = Number(tr.dataset.id);
+        if (!selectedCardIds.has(cardId)) {
+          selectedCardIds.clear();
+          selectedCardIds.add(cardId);
+          updateRowSelectionClasses();
+        }
+
+        showContextMenu(e.clientX, e.clientY);
+      });
+    }
+
+    function showContextMenu(x, y) {
+      const count = selectedCardIds.size;
+      const resetLabel = document.getElementById("ctxResetLabel");
+      const expireLabel = document.getElementById("ctxExpireLabel");
+      const deleteLabel = document.getElementById("ctxDeleteLabel");
+      const moveLabel = document.getElementById("ctxMoveLabel");
+      const editItem = document.getElementById("ctxEditItem");
+
+      if (count > 1) {
+        if (resetLabel) resetLabel.innerText = `Reset ${count} Cards`;
+        if (expireLabel) expireLabel.innerText = `Mark ${count} Cards as Expired`;
+        if (deleteLabel) deleteLabel.innerText = `Delete ${count} Cards`;
+        if (moveLabel) moveLabel.innerText = `Move ${count} Cards to Deck`;
+        if (editItem) editItem.style.display = "none";
+      } else {
+        if (resetLabel) resetLabel.innerText = "Reset Card";
+        if (expireLabel) expireLabel.innerText = "Mark as Expired";
+        if (deleteLabel) deleteLabel.innerText = "Delete Card";
+        if (moveLabel) moveLabel.innerText = "Move to Deck";
+        if (editItem) editItem.style.display = "flex";
+      }
+
+      const menu = document.getElementById("tableContextMenu");
+      menu.style.display = "flex";
+
+      const menuW = 200;
+      const menuH = 175;
+      if (x + menuW > window.innerWidth) x = window.innerWidth - menuW - 10;
+      if (y + menuH > window.innerHeight) y = window.innerHeight - menuH - 10;
+
+      menu.style.left = `${x}px`;
+      menu.style.top = `${y}px`;
+    }
+
+    function hideContextMenu() {
+      document.getElementById("tableContextMenu").style.display = "none";
+    }
+
+    function ctxResetCard() {
+      hideContextMenu();
+      resetSelectedCards();
+    }
+
+    function ctxSetExpired() {
+      hideContextMenu();
+      markSelectedCardsExpired();
+    }
+
+    function ctxEditCard() {
+      hideContextMenu();
+      editSelectedCard();
+    }
+
+    function ctxDeleteCard() {
+      hideContextMenu();
+      deleteSelectedCards();
+    }
+
+    /* MASS OPERATIONS */
+    function resetSelectedCards() {
+      if (selectedCardIds.size === 0) return;
+      const count = selectedCardIds.size;
+
+      cards.forEach(card => {
+        if (selectedCardIds.has(card.id)) {
+          card.deck = 0;
+          card.lastTest = "not learned";
+          card.expires = "not learned";
+          card.expiresAt = null;
+        }
+      });
+
+      saveData();
+      renderTable();
+      drawChart();
+      updateStatusBar();
+    }
+
+    function markSelectedCardsExpired() {
+      if (selectedCardIds.size === 0) return;
+      cards.forEach(card => {
+        if (selectedCardIds.has(card.id)) {
+          card.expires = "expired";
+          card.expiresAt = Date.now() - 1000;
+        }
+      });
+
+      saveData();
+      renderTable();
+      drawChart();
+      updateStatusBar();
+    }
+
+    function ctxMoveToDeck(targetDeck) {
+      hideContextMenu();
+      if (selectedCardIds.size === 0) return;
+
+      cards.forEach(card => {
+        if (selectedCardIds.has(card.id)) {
+          card.deck = targetDeck;
+          if (targetDeck === 0) {
+            card.expires = "not learned";
+            card.expiresAt = null;
+          } else {
+            card.expires = `in ${targetDeck * 3} days`;
+            card.expiresAt = Date.now() + (targetDeck * 3 * 24 * 60 * 60 * 1000);
+          }
+        }
+      });
+
+      saveData();
+      renderTable();
+      drawChart();
+      updateStatusBar();
+    }
+
+    function deleteSelectedCards() {
+      if (selectedCardIds.size === 0) return;
+      const count = selectedCardIds.size;
+      const msg = count === 1 ? "Delete this card?" : `Delete all ${count} selected cards?`;
+
+      if (confirm(msg)) {
+        cards = cards.filter(c => !selectedCardIds.has(c.id));
+        selectedCardIds.clear();
+        saveData();
+        renderTable();
+        drawChart();
+        updateStatusBar();
+      }
+    }
+
+    /* LESSON WINDOW: DRAGGING & MAXIMIZE/RESTORE CONTROLS */
+    function setupLessonWindowDrag() {
+      const titlebar = document.getElementById("learnWindowTitlebar");
+      const win = document.getElementById("learnWindow");
+
+      titlebar.addEventListener("mousedown", (e) => {
+        if (e.target.closest(".win-ctrl-btn") || isLessonMaximized) return;
+
+        isDraggingWindow = true;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+
+        const rect = win.getBoundingClientRect();
+        const parentRect = document.getElementById("learnView").getBoundingClientRect();
+
+        winInitialLeft = rect.left - parentRect.left;
+        winInitialTop = rect.top - parentRect.top;
+
+        win.style.position = "absolute";
+        win.style.left = `${winInitialLeft}px`;
+        win.style.top = `${winInitialTop}px`;
+        win.style.margin = "0";
+
+        window.addEventListener("mousemove", onWindowDragMove);
+        window.addEventListener("mouseup", onWindowDragEnd);
+      });
+    }
+
+    function onWindowDragMove(e) {
+      if (!isDraggingWindow) return;
+      const win = document.getElementById("learnWindow");
+      const parent = document.getElementById("learnView");
+      const parentRect = parent.getBoundingClientRect();
+
+      let newLeft = winInitialLeft + (e.clientX - dragStartX);
+      let newTop = winInitialTop + (e.clientY - dragStartY);
+
+      newLeft = Math.max(0, Math.min(newLeft, parentRect.width - win.offsetWidth));
+      newTop = Math.max(0, Math.min(newTop, parentRect.height - win.offsetHeight));
+
+      win.style.left = `${newLeft}px`;
+      win.style.top = `${newTop}px`;
+    }
+
+    function onWindowDragEnd() {
+      isDraggingWindow = false;
+      window.removeEventListener("mousemove", onWindowDragMove);
+      window.removeEventListener("mouseup", onWindowDragEnd);
+    }
+
+    function clampLessonWindow() {
+      const win = document.getElementById("learnWindow");
+      const parent = document.getElementById("learnView");
+      if (!win || !parent || isLessonMaximized) return;
+
+      if (win.style.position === "absolute") {
+        const parentRect = parent.getBoundingClientRect();
+        let curLeft = parseFloat(win.style.left) || 0;
+        let curTop = parseFloat(win.style.top) || 0;
+        curLeft = Math.max(0, Math.min(curLeft, parentRect.width - win.offsetWidth));
+        curTop = Math.max(0, Math.min(curTop, parentRect.height - win.offsetHeight));
+        win.style.left = `${curLeft}px`;
+        win.style.top = `${curTop}px`;
+      }
+    }
+
+    function toggleMaximizeLesson() {
+      isLessonMaximized = !isLessonMaximized;
+      localStorage.setItem("jmemorize_lesson_maximized", isLessonMaximized);
+      applyLessonWindowDimensions();
+    }
+
+    function applyLessonWindowDimensions() {
+      const win = document.getElementById("learnWindow");
+      const btn = document.getElementById("btnToggleMaximize");
+
+      if (isLessonMaximized) {
+        win.classList.add("is-maximized");
+        win.style.left = "";
+        win.style.top = "";
+        win.style.margin = "";
+        btn.innerText = "🗗";
+        btn.title = "Restore Down";
+      } else {
+        win.classList.remove("is-maximized");
+        win.style.position = "relative";
+        win.style.left = "";
+        win.style.top = "";
+        win.style.margin = "auto";
+        btn.innerText = "🗖";
+        btn.title = "Maximize";
+      }
+    }
+
+    /* TWO-STAGE LEARNING MODE IMPLEMENTATION */
+    function startLearningSession() {
+      const available = getFilteredCards(false);
+      const dueCards = available.filter(card => getCardExpiryDetails(card).isDue);
+
+      if (dueCards.length === 0) {
+        if (available.length > 0) {
+          alert(`No cards available to learn in "${currentCategory}"!\n\nAll ${available.length} cards have already been learned and are not yet expired.\n\nTip: You can now drag to highlight multiple cards and click "Reset card(s)" to learn them again.`);
+        } else {
+          alert("No cards found in this category!");
+        }
+        return;
+      }
+
+      isLearningActive = true;
+      studyQueue = [...dueCards].sort(() => Math.random() - 0.5);
+      sessionTotalCards = studyQueue.length;
+      sessionLearnedCount = 0;
+      isAnswerRevealed = false;
+
+      document.getElementById("tabCatTree").classList.remove("active");
+      document.getElementById("tabCategory").classList.add("active");
+
+      document.getElementById("browseView").style.display = "none";
+      document.getElementById("learnView").style.display = "flex";
+
+      document.getElementById("learnWindowTitleText").innerText = `Lesson - ${currentCategory}`;
+      applyLessonWindowDimensions();
+
+      toggleToolsState(true);
+      startTimer();
+      loadCurrentStudyCard();
+      updateStatusBar();
+      clampLessonWindow();
+    }
+
+    function stopLearningSession() {
+      isLearningActive = false;
+      stopTimer();
+
+      document.getElementById("tabCatTree").classList.add("active");
+      document.getElementById("tabCategory").classList.remove("active");
+
+      document.getElementById("learnView").style.display = "none";
+      document.getElementById("browseView").style.display = "flex";
+
+      toggleToolsState(false);
+      renderTable();
+      drawChart();
+      updateStatusBar();
+    }
+
+    function loadCurrentStudyCard() {
+      if (studyQueue.length === 0) {
+        alert("🎉 Congratulations! You have successfully mastered all cards in this session.");
+        stopLearningSession();
+        return;
+      }
+
+      const card = studyQueue[0];
+      isAnswerRevealed = false;
+
+      const remainingInCat = studyQueue.length;
+      document.getElementById("learnCategoryPath").innerText = `All/${card.category} (${remainingInCat})`;
+
+      const pct = sessionTotalCards > 0 ? (sessionLearnedCount / sessionTotalCards) * 100 : 0;
+      document.getElementById("sessionFill").style.width = pct + "%";
+      document.getElementById("sessionProgressText").innerText = `${sessionLearnedCount} / ${sessionTotalCards}`;
+
+      const frontBox = document.getElementById("learnFrontBox");
+      const backBox = document.getElementById("learnBackBox");
+      
+      frontBox.innerText = (cardDisplayMode === "flip") ? card.back : card.front;
+      frontBox.style.display = "block";
+      frontBox.style.flex = "1";
+      
+      backBox.style.display = "none";
+
+      document.getElementById("tabDualMode").innerText = "Frontside/Flipside";
+      document.getElementById("tabFrontMode").innerText = (cardDisplayMode === "flip") ? "Frontside" : "[Frontside]";
+      document.getElementById("tabFlipMode").innerText = (cardDisplayMode === "flip") ? "[Flipside]" : "Flipside";
+
+      document.getElementById("learnPromptText").innerText = "Try to remember the answer";
+      document.getElementById("footerStage1").style.display = "flex";
+      document.getElementById("footerStage2").style.display = "none";
+
+      updateStatusBar();
+    }
+
+    function revealAnswer() {
+      if (!isLearningActive || studyQueue.length === 0 || isAnswerRevealed) return;
+      isAnswerRevealed = true;
+      const card = studyQueue[0];
+
+      const frontBox = document.getElementById("learnFrontBox");
+      const backBox = document.getElementById("learnBackBox");
+
+      frontBox.style.flex = "1";
+      backBox.style.display = "block";
+      backBox.style.flex = "1";
+      backBox.innerText = (cardDisplayMode === "flip") ? card.front : card.back;
+
+      document.getElementById("tabDualMode").innerText = "[Frontside/Flipside]";
+      document.getElementById("tabFrontMode").innerText = "Frontside";
+      document.getElementById("tabFlipMode").innerText = "Flipside";
+
+      document.getElementById("learnPromptText").innerText = "Did you know the correct answer?";
+      document.getElementById("footerStage1").style.display = "none";
+      document.getElementById("footerStage2").style.display = "flex";
+    }
+
+    function skipCard() {
+      if (!isLearningActive || studyQueue.length === 0) return;
+      const skipped = studyQueue.shift();
+      studyQueue.push(skipped);
+      loadCurrentStudyCard();
+    }
+
+    function handleStudyAnswer(passed) {
+      if (!isLearningActive || studyQueue.length === 0) return;
+      const currentCard = studyQueue[0];
+      const real = cards.find(c => c.id === currentCard.id);
+
+      if (passed) {
+        if (real) {
+          real.lastTest = formatNow();
+          real.deck = Math.min(5, real.deck + 1);
+          const daysToAdd = real.deck * 3;
+          real.expiresAt = Date.now() + (daysToAdd * 24 * 60 * 60 * 1000);
+          real.expires = (real.deck === 5) ? "learned" : `in ${daysToAdd} days`;
+          saveData();
+        }
+        studyQueue.shift();
+        sessionLearnedCount++;
+      } else {
+        if (real) {
+          real.lastTest = formatNow();
+          real.deck = 0;
+          real.expires = "expired";
+          real.expiresAt = Date.now() - 1000;
+          saveData();
+        }
+        const failed = studyQueue.shift();
+        studyQueue.push(failed);
+      }
+
+      drawChart();
+      loadCurrentStudyCard();
+    }
+
+    function setCardDisplayMode(mode) {
+      cardDisplayMode = mode;
+      loadCurrentStudyCard();
+    }
+
+    function toggleCategoryPathVisibility() {
+      const show = document.getElementById("showCategoryCheckbox").checked;
+      document.getElementById("learnCategoryPath").style.visibility = show ? "visible" : "hidden";
+    }
+
+    /* TIMER MANAGEMENT */
+    function updateTimerDisplay() {
+      const mins = Math.floor(timerSeconds / 60);
+      const secs = timerSeconds % 60;
+      const formatted = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+      const timerText = document.getElementById("timerText");
+      const timerFill = document.getElementById("timerFill");
+      if (timerText) timerText.innerText = `${formatted} / 20:00 minutes`;
+      if (timerFill) {
+        const pct = Math.min(100, (timerSeconds / SESSION_TARGET_SECONDS) * 100);
+        timerFill.style.width = pct + "%";
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      timerSeconds = 0;
+      updateTimerDisplay();
+      timerInterval = setInterval(() => {
+        timerSeconds++;
+        updateTimerDisplay();
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      timerSeconds = 0;
+      updateTimerDisplay();
+    }
+
+    function toggleToolsState(learning) {
+      document.getElementById("btnNew").disabled = learning;
+      document.getElementById("btnOpen").disabled = learning;
+      document.getElementById("btnSave").disabled = learning;
+      document.getElementById("btnAddCard").disabled = learning;
+      document.getElementById("btnImportCsv").disabled = learning;
+      document.getElementById("btnAddCategory").disabled = learning;
+      document.getElementById("btnFind").disabled = learning;
+      document.getElementById("btnLearn").disabled = learning;
+    }
+
+    /* CSV Import Features */
+    function openCsvModal() {
+      document.getElementById("csvPasteArea").value = "";
+      document.getElementById("csvFileInput").value = "";
+      document.getElementById("csvParsedCount").innerText = "0";
+      document.getElementById("csvPreviewBox").innerText = "Paste CSV rows above or pick a file...";
+      document.getElementById("csvCategorySelect").value = currentCategory === "All" ? categories[0] : currentCategory;
+      document.getElementById("csvModal").style.display = "flex";
+      document.getElementById("csvPasteArea").focus();
+    }
+
+    function handleCsvFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        document.getElementById("csvPasteArea").value = evt.target.result;
+        previewCsvImport();
+      };
+      reader.readAsText(file);
+    }
+
+    function parseCsvString(rawText, delimiterOption, hasHeader) {
+      if (!rawText.trim()) return [];
+
+      let delimiter = delimiterOption;
+      if (delimiter === "auto") {
+        const firstLine = rawText.split(/\r?\n/)[0];
+        if (firstLine.includes("\t")) delimiter = "\t";
+        else if (firstLine.includes(";")) delimiter = ";";
+        else delimiter = ",";
+      }
+
+      const lines = rawText.split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (hasHeader && lines.length > 0) lines.shift();
+
+      const parsed = [];
+      lines.forEach(line => {
+        const parts = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') inQuotes = !inQuotes;
+          else if (ch === delimiter && !inQuotes) {
+            parts.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        parts.push(cur.trim());
+
+        if (parts.length >= 2 && (parts[0] || parts[1])) {
+          parsed.push({
+            front: parts[0].replace(/^"|"$/g, ''),
+            back: parts.slice(1).join(" — ").replace(/^"|"$/g, '')
+          });
+        }
+      });
+      return parsed;
+    }
+
+    function previewCsvImport() {
+      const text = document.getElementById("csvPasteArea").value;
+      const delim = document.getElementById("csvDelimiterSelect").value;
+      const hasHeader = document.getElementById("csvHasHeader").checked;
+      const parsed = parseCsvString(text, delim, hasHeader);
+
+      document.getElementById("csvParsedCount").innerText = parsed.length;
+      const box = document.getElementById("csvPreviewBox");
+
+      if (parsed.length === 0) {
+        box.innerHTML = "No valid cards detected. Ensure rows are separated by comma or tabs.";
+        return;
+      }
+
+      box.innerHTML = parsed.slice(0, 8).map((c, i) => `
+        <div style="border-bottom:1px solid #e0e0e0; padding:2px 0;">
+          <strong>#${i+1} [Q]:</strong> ${escapeHtml(c.front)}<br/>
+          <span style="color:#555;"><strong>[A]:</strong> ${escapeHtml(c.back)}</span>
+        </div>
+      `).join("") + (parsed.length > 8 ? `<div style="color:#777; font-style:italic;">...plus ${parsed.length - 8} more.</div>` : "");
+    }
+
+    function commitCsvImport() {
+      const text = document.getElementById("csvPasteArea").value;
+      const delim = document.getElementById("csvDelimiterSelect").value;
+      const hasHeader = document.getElementById("csvHasHeader").checked;
+      const targetCategory = document.getElementById("csvCategorySelect").value;
+      const deck = parseInt(document.getElementById("csvDeckSelect").value, 10);
+
+      const parsed = parseCsvString(text, delim, hasHeader);
+      if (parsed.length === 0) {
+        alert("No valid cards found.");
+        return;
+      }
+
+      let startId = Date.now();
+      parsed.forEach((c, idx) => {
+        cards.push({
+          id: startId + idx,
+          front: c.front,
+          back: c.back,
+          deck: deck,
+          category: targetCategory,
+          lastTest: "not learned",
+          created: formatNow(),
+          expires: "not learned",
+          expiresAt: null
+        });
+      });
+
+      saveData();
+      renderTable();
+      drawChart();
+      updateStatusBar();
+      closeModal("csvModal");
+      alert(`Imported ${parsed.length} flashcards into "${targetCategory}"!`);
+    }
+
+    function loadSampleCsv() {
+      const sample = 
+`Frontside,Flipside
+What is USB Type-C?,A reversible 24-pin connector capable of carrying USB, power, and DisplayPort video signals.
+What is the Apple proprietary 8-pin connector?,Lightning connector.
+What is the typical range of Bluetooth Class 2 devices?,Approximately 10 meters (33 feet).`;
+      document.getElementById("csvPasteArea").value = sample;
+      document.getElementById("csvHasHeader").checked = true;
+      document.getElementById("csvDelimiterSelect").value = ",";
+      previewCsvImport();
+    }
+
+    /* Single Card Editor */
+    function openAddCardModal() {
+      document.getElementById("cardModalTitle").innerText = "Add Card";
+      document.getElementById("editCardId").value = "";
+      document.getElementById("cardFrontInput").value = "";
+      document.getElementById("cardBackInput").value = "";
+      document.getElementById("cardDeckSelect").value = "0";
+      document.getElementById("cardCategorySelect").value = currentCategory === "All" ? categories[0] : currentCategory;
+      document.getElementById("cardModal").style.display = "flex";
+      document.getElementById("cardFrontInput").focus();
+    }
+
+    function editSelectedCard() {
+      if (selectedCardIds.size === 1) {
+        const id = Array.from(selectedCardIds)[0];
+        editCard(id);
+      }
+    }
+
+    function editCard(id) {
+      const card = cards.find(c => c.id === id);
+      if (!card) return;
+      document.getElementById("cardModalTitle").innerText = "Edit Card";
+      document.getElementById("editCardId").value = card.id;
+      document.getElementById("cardFrontInput").value = card.front;
+      document.getElementById("cardBackInput").value = card.back;
+      document.getElementById("cardDeckSelect").value = card.deck;
+      document.getElementById("cardCategorySelect").value = card.category;
+      document.getElementById("cardModal").style.display = "flex";
+    }
+
+    function saveCardModal() {
+      const id = document.getElementById("editCardId").value;
+      const front = document.getElementById("cardFrontInput").value.trim();
+      const back = document.getElementById("cardBackInput").value.trim();
+      const deck = parseInt(document.getElementById("cardDeckSelect").value, 10);
+      const category = document.getElementById("cardCategorySelect").value;
+
+      if (!front || !back) {
+        alert("Both front and back are required.");
+        return;
+      }
+
+      if (id) {
+        const card = cards.find(c => c.id === Number(id));
+        if (card) {
+          card.front = front;
+          card.back = back;
+          card.deck = deck;
+          card.category = category;
+        }
+      } else {
+        cards.push({
+          id: Date.now(),
+          front,
+          back,
+          deck,
+          category,
+          lastTest: "not learned",
+          created: formatNow(),
+          expires: "not learned",
+          expiresAt: null
+        });
+      }
+
+      saveData();
+      renderTable();
+      drawChart();
+      updateStatusBar();
+      closeModal("cardModal");
+    }
+
+    /* Keyboard Shortcuts */
+    function setupKeyboardControls() {
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          hideContextMenu();
+        }
+
+        // Ctrl+A / Cmd+A to Select All visible cards in browse view
+        if ((e.ctrlKey || e.metaKey) && (e.key === "a" || e.key === "A")) {
+          const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
+          if (tag !== "input" && tag !== "textarea" && !isLearningActive) {
+            e.preventDefault();
+            selectAllVisibleCards();
+          }
+        }
+
+        if (isLearningActive) {
+          if (!isAnswerRevealed) {
+            if (e.code === "Space" || e.key === "a" || e.key === "A" || e.code === "Enter") {
+              e.preventDefault();
+              revealAnswer();
+            } else if (e.key === "s" || e.key === "S") {
+              e.preventDefault();
+              skipCard();
+            } else if (e.key === "Escape") {
+              stopLearningSession();
+            }
+          } else {
+            if (e.key === "q" || e.key === "Q") {
+              e.preventDefault();
+              handleStudyAnswer(true);
+            } else if (e.key === "w" || e.key === "W") {
+              e.preventDefault();
+              handleStudyAnswer(false);
+            } else if (e.key === "Escape") {
+              stopLearningSession();
+            }
+          }
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        drawChart();
+        clampLessonWindow();
+      });
+    }
+
+    function toggleMenu(id) {
+      const el = document.getElementById(id);
+      const isVisible = el.style.display === "flex";
+      document.querySelectorAll(".dropdown-menu").forEach(m => m.style.display = "none");
+      document.querySelectorAll(".menu-item").forEach(m => m.classList.remove("active"));
+
+      if (!isVisible) {
+        el.style.display = "flex";
+        el.parentElement.classList.add("active");
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).style.display = "none";
+    }
+
+    function focusSearch() {
+      const q = prompt("Search Frontside or Flipside text:");
+      if (q) {
+        const found = cards.find(c => c.front.toLowerCase().includes(q.toLowerCase()) || c.back.toLowerCase().includes(q.toLowerCase()));
+        if (found) {
+          selectCategory(found.category);
+          selectedCardIds.clear();
+          selectedCardIds.add(found.id);
+          updateRowSelectionClasses();
+        } else {
+          alert("Card not found.");
+        }
+      }
+    }
+
+    function newDeck() {
+      if (confirm("Create a new deck? This clears active cards.")) {
+        if (isLearningActive) stopLearningSession();
+        categories = ["General"];
+        cards = [];
+        setDeckName("");
+        selectedCardIds.clear();
+        currentCategory = "All";
+        collapsedFolders.clear();
+        saveData();
+        renderCategoryTree();
+        updateCategoryDropdowns();
+        renderTable();
+        drawChart();
+        updateStatusBar();
+      }
+    }
+
+    function exportData() {
+      const json = JSON.stringify({ categories, cards }, null, 2);
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${getDeckName() || "my-cards"}.jml.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCsv() {
+      let csv = "Frontside,Flipside,Deck,Category\n";
+      cards.forEach(c => {
+        csv += `"${c.front.replace(/"/g, '""')}","${c.back.replace(/"/g, '""')}",${c.deck},"${c.category}"\n`;
+      });
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "jmemorize-cards.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function triggerFileOpen() {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = ".json";
+      input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const data = JSON.parse(event.target.result);
+            if (isLearningActive) stopLearningSession();
+            categories = data.categories || ["General"];
+            cards = data.cards || [];
+            setDeckName(file.name.replace(/(\.jml)?\.json$/i, ""));
+            selectedCardIds.clear();
+            currentCategory = "All";
+            saveData();
+            renderCategoryTree();
+            updateCategoryDropdowns();
+            renderTable();
+            drawChart();
+            updateStatusBar();
+          } catch (err) {
+            alert("Could not parse file.");
+          }
+        };
+        reader.readAsText(file);
+      };
+      input.click();
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    init();
+  </script>
+</body>
+</html>
